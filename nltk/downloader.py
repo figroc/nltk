@@ -177,6 +177,7 @@ import warnings
 import zipfile
 from hashlib import md5, sha256
 from urllib.error import HTTPError, URLError
+from urllib.parse import urljoin
 from xml.etree import ElementTree
 
 import nltk
@@ -1835,6 +1836,12 @@ class Downloader:
 
         # Build a dictionary of packages.
         packages = [Package.fromxml(p) for p in self._index.findall("packages/package")]
+        # A package url may be relative to the index, as in a mirror of
+        # nltk_data; resolve it against the index URL, as a browser would.
+        # An absolute url is kept as it is, and either is still checked by
+        # pathsec.urlopen before anything is fetched.
+        for package in packages:
+            package.url = urljoin(self._url, package.url)
         packages = {p.id: p for p in packages}
         _refuse_install_aliases(packages.values())
         self._packages = packages
